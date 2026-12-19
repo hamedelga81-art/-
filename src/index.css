@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --font-display: "Outfit", "IBM Plex Sans Arabic", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --color-canvas: #fafafb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f2f3f5;
+  --color-studio: #ebeef2;
+  --color-border-subtle: #e4e6eb;
+  --color-ink: #0f1115;
+  --color-ink-muted: #525866;
+  --color-ink-subtle: #737a88;
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
+}
+
+.dark {
+  --color-canvas: #0c0e12;
+  --color-surface: #14171e;
+  --color-surface-muted: #1b2029;
+  --color-studio: #1c212b;
+  --color-border-subtle: #262c38;
+  --color-ink: #f1f3f7;
+  --color-ink-muted: #9aa3b2;
+  --color-ink-subtle: #7d8797;
+  --color-accent: #3b82f6;
+  --color-accent-hover: #2563eb;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "KENAN STORE",
+  "description": "متجر إلكتروني متخصص في الإلكترونيات والإكسسوارات العصرية بتصميم عربي متجاوب وسلة مشتريات تفاعلية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
