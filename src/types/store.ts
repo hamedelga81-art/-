@@ -149,6 +149,30 @@ export interface StoreSettings {
   updatedAt?: string;
 }
 
+export interface CustomerCartItem {
+  productId: string;
+  productSlug: string;
+  nameAr: string;
+  variantId: string;
+  variantNameAr: string;
+  variantColorHex: string;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+  imageUrl: string;
+}
+
+export interface CustomerCart {
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  items: CustomerCartItem[];
+  totalItems: number;
+  subtotal: number;
+  updatedAt: string;
+}
+
 export interface AdminStats {
   totalProducts: number;
   visibleProducts: number;
@@ -159,6 +183,7 @@ export interface AdminStats {
   deliveredOrders: number;
   cancelledOrders: number;
   totalSales: number;
+  activeCarts?: number;
 }
 
 export interface AdminAuthStatus {

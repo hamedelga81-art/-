@@ -6,7 +6,7 @@ interface ProductGridProps {
   products: Product[];
   getProductQuantityInCart: (productId: string) => number;
   onOpenProduct: (slug: string) => void;
-  onAddToCart: (product: Product) => void;
+  onAddToCart: (product: Product) => boolean;
   onResetFilters: () => void;
 }
 

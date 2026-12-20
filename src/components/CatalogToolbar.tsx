@@ -9,6 +9,7 @@ interface CatalogToolbarProps {
   resultCount: number;
   onCategoryChange: (category: CategorySlug) => void;
   onSearchChange: (value: string) => void;
+  onSearchSubmit: (value: string) => boolean;
   onSortChange: (sort: SortOption) => void;
 }
 
@@ -20,6 +21,7 @@ export function CatalogToolbar({
   resultCount,
   onCategoryChange,
   onSearchChange,
+  onSearchSubmit,
   onSortChange,
 }: CatalogToolbarProps) {
   const resultLabel =
@@ -32,26 +34,47 @@ export function CatalogToolbar({
           : `${resultCount} منتجات`;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-[28px] font-bold text-[var(--color-ink)] leading-tight">
-            المنتجات
-          </h2>
-          <p className="mt-1 text-xs sm:text-[13px] text-[var(--color-ink-muted)] tabular-nums">
-            <span>{resultLabel}</span>
-            <span className="mx-2 text-[var(--color-border-subtle)]" aria-hidden="true">·</span>
-            <span>متاحة للطلب والتوصيل</span>
-          </p>
+    <div className="flex flex-col gap-6 pb-5 border-b border-[var(--color-border-subtle)]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div
+          role="tablist"
+          aria-label="تصفية حسب التصنيف"
+          className="flex items-center gap-5 sm:gap-7 overflow-x-auto pb-0.5"
+        >
+          {categories.map((category) => {
+            const isActive = activeCategory === category.slug;
+            return (
+              <button
+                key={category.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => onCategoryChange(category.slug)}
+                className={`relative pb-2 text-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] rounded-sm ${
+                  isActive
+                    ? 'text-[var(--color-ink)] font-semibold'
+                    : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] font-medium'
+                }`}
+              >
+                {category.nameAr}
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-0 bottom-0 h-[2px] bg-[var(--color-ink)] transition-opacity ${
+                    isActive ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-          <div className="relative flex items-center flex-1 sm:w-64 lg:w-72">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
+          <div className="relative flex items-center flex-1 sm:w-52">
             <label htmlFor="catalog-search" className="sr-only">
               بحث في قائمة المنتجات
             </label>
             <Search
-              className="w-4 h-4 text-[var(--color-ink-muted)] absolute right-3 pointer-events-none"
+              className="w-4 h-4 text-[var(--color-ink-subtle)] absolute right-3 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -59,15 +82,21 @@ export function CatalogToolbar({
               type="search"
               value={searchQuery}
               onChange={(event) => onSearchChange(event.target.value)}
-              placeholder="بحث بالاسم أو الفئة..."
-              className="w-full h-10 pr-9 pl-9 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border-subtle)] text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-subtle)] focus:outline-none focus:border-[var(--color-accent)] transition-colors"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  onSearchSubmit(searchQuery);
+                }
+              }}
+              placeholder="بحث..."
+              className="w-full h-9 pr-9 pl-8 rounded-full bg-[var(--color-surface)] border border-[var(--color-border-subtle)] text-xs sm:text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-subtle)] focus:outline-none focus:border-[var(--color-accent)] transition-colors"
             />
             {searchQuery ? (
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
                 aria-label="مسح نص البحث"
-                className="absolute left-2 p-1 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] cursor-pointer"
+                className="absolute left-2.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -82,40 +111,18 @@ export function CatalogToolbar({
               id="catalog-sort"
               value={sortBy}
               onChange={(event) => onSortChange(event.target.value as SortOption)}
-              className="w-full sm:w-auto h-10 px-3 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border-subtle)] text-sm text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] cursor-pointer"
+              className="h-9 px-3 rounded-full bg-[var(--color-surface)] border border-[var(--color-border-subtle)] text-xs sm:text-sm text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-accent)] cursor-pointer"
             >
-              <option value="featured">الترتيب: المميزة أولاً</option>
-              <option value="price_asc">السعر: من الأقل للأعلى</option>
-              <option value="price_desc">السعر: من الأعلى للأقل</option>
+              <option value="featured">المميزة</option>
+              <option value="price_asc">الأقل سعراً</option>
+              <option value="price_desc">الأعلى سعراً</option>
             </select>
           </div>
-        </div>
-      </div>
 
-      <div
-        role="tablist"
-        aria-label="تصفية حسب التصنيف"
-        className="flex items-center gap-1 p-1 bg-[var(--color-surface-muted)] rounded-lg overflow-x-auto"
-      >
-        {categories.map((category) => {
-          const isActive = activeCategory === category.slug;
-          return (
-            <button
-              key={category.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => onCategoryChange(category.slug)}
-              className={`px-4 py-2 min-h-[38px] rounded-md text-sm font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] ${
-                isActive
-                  ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-sm'
-                  : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
-              }`}
-            >
-              {category.nameAr}
-            </button>
-          );
-        })}
+          <span className="hidden lg:inline text-xs text-[var(--color-ink-subtle)] tabular-nums whitespace-nowrap shrink-0">
+            {resultLabel}
+          </span>
+        </div>
       </div>
     </div>
   );

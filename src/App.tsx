@@ -13,6 +13,7 @@ import { AdminLoginPage } from './pages/AdminLoginPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { CustomerLoginPage } from './pages/CustomerLoginPage';
 import { HomePage } from './pages/HomePage';
+import { PresentationPage } from './pages/PresentationPage';
 import { ProductDetailsPage } from './pages/ProductDetailsPage';
 import { api } from './services/api';
 import {
@@ -32,7 +33,7 @@ import type {
 const DEFAULT_SETTINGS: StoreSettings = {
   storeName: 'KENAN STORE',
   logoUrl: '',
-  taglineAr: 'أجهزة يومية بتصميم دقيق وأداء يعتمد عليه',
+  taglineAr: 'أجهزة يومية بتصميم بسيط وأداء يعتمد عليه',
   contactEmail: 'support@kenanstore.com',
   phone: '+966 50 000 0000',
   addressAr: 'الرياض، المملكة العربية السعودية',
@@ -45,6 +46,58 @@ const DEFAULT_SETTINGS: StoreSettings = {
     snapchat: '',
   },
 };
+
+function isAdminCommand(raw: string, allowBareWord = false): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  const lower = trimmed.toLowerCase();
+  const normalized = lower.replace(/\\/g, '/').replace(/\/+$/, '');
+
+  if (
+    normalized === '/admin' ||
+    normalized === '/admin/login' ||
+    normalized === '/admin/dashboard' ||
+    normalized === 'admin/login' ||
+    normalized === '#/admin' ||
+    normalized === '#/admin/login' ||
+    normalized === '#admin' ||
+    lower === 'admin/'
+  ) {
+    return true;
+  }
+
+  if (normalized.startsWith('http://') || normalized.startsWith('https://')) {
+    try {
+      const parsed = new URL(normalized);
+      const path = parsed.pathname.replace(/\/+/g, '/').replace(/\/+$/, '').toLowerCase();
+      const hash = parsed.hash.replace(/^#\/?/, '').split('?')[0].replace(/\/+$/, '').toLowerCase();
+      if (
+        path === '/admin' ||
+        path.endsWith('/admin') ||
+        path === '/admin/login' ||
+        path.endsWith('/admin/login') ||
+        hash === 'admin' ||
+        hash === 'admin/login'
+      ) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  if (
+    allowBareWord &&
+    (normalized === 'admin' ||
+      normalized === 'ادمن' ||
+      normalized === 'الادمن' ||
+      normalized === 'الأدمن')
+  ) {
+    return true;
+  }
+
+  return false;
+}
 
 export default function App() {
   const { route, navigateTo, navigateHome, navigateProduct } = useHashRouter();
@@ -68,8 +121,10 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastShowCartAction, setToastShowCartAction] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
+  const isAuthenticated = Boolean(currentUser && authToken);
   const categories = useMemo(() => getCategories(), []);
 
   const loadStorefront = useCallback(async () => {
@@ -111,6 +166,33 @@ export default function App() {
     };
   }, []);
 
+  // Sync logged-in customer cart selections to the server so Admin sees them live.
+  useEffect(() => {
+    if (!authToken || !currentUser || currentUser.role !== 'customer') return;
+    const timer = window.setTimeout(() => {
+      void api
+        .syncCart(
+          authToken,
+          cart.items.map((item) => ({
+            productId: item.productId,
+            variantId: item.variantId,
+            quantity: item.quantity,
+          })),
+        )
+        .catch(() => {
+          // Non-fatal sync failure; local cart state remains usable.
+        });
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [authToken, currentUser, cart.items]);
+
+  // Ensure guests never retain stale local cart items from a previous session.
+  useEffect(() => {
+    if (!isAuthenticated && cart.items.length > 0) {
+      cart.clearCart();
+    }
+  }, [isAuthenticated, cart]);
+
   useEffect(() => {
     document.title = `${storeSettings.storeName} — متجر الإلكترونيات والإكسسوارات`;
   }, [storeSettings.storeName]);
@@ -146,15 +228,17 @@ export default function App() {
     [products, currentProduct],
   );
 
-  const showToast = useCallback((message: string) => {
+  const showToast = useCallback((message: string, showCartAction = false) => {
     setToastMessage(message);
+    setToastShowCartAction(showCartAction);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
+      setToastShowCartAction(false);
       toastTimerRef.current = null;
-    }, 2600);
+    }, 2800);
   }, []);
 
   const handleSelectCategory = useCallback(
@@ -180,13 +264,52 @@ export default function App() {
     setSortBy('featured');
   }, []);
 
-  const handleAddProduct = useCallback(
-    (product: Product, variant?: ProductVariant, quantity = 1) => {
-      cart.addItem(product, variant, quantity);
-      showToast(`تمت إضافة "${product.nameAr}" إلى السلة`);
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      if (isAdminCommand(value, false)) {
+        setSearchQuery('');
+        navigateTo('#/admin');
+        return;
+      }
+      setSearchQuery(value);
     },
-    [cart, showToast],
+    [navigateTo],
   );
+
+  const handleSearchSubmit = useCallback(
+    (value: string): boolean => {
+      if (isAdminCommand(value, true)) {
+        setSearchQuery('');
+        navigateTo('#/admin');
+        return true;
+      }
+      return false;
+    },
+    [navigateTo],
+  );
+
+  const handleAddProduct = useCallback(
+    (product: Product, variant?: ProductVariant, quantity = 1): boolean => {
+      if (!currentUser || !authToken) {
+        showToast('يرجى تسجيل الدخول أولاً لإضافة المنتجات إلى السلة');
+        navigateTo('#/login');
+        return false;
+      }
+      cart.addItem(product, variant, quantity);
+      showToast(`تمت إضافة "${product.nameAr}" إلى السلة`, true);
+      return true;
+    },
+    [authToken, cart, currentUser, navigateTo, showToast],
+  );
+
+  const handleClearCart = useCallback(() => {
+    cart.clearCart();
+    if (authToken && currentUser?.role === 'customer') {
+      void api.clearServerCart(authToken).catch(() => {
+        // Ignore transient cleanup error.
+      });
+    }
+  }, [authToken, cart, currentUser?.role]);
 
   const handleCustomerAuthenticated = useCallback(
     (token: string, user: AuthUser) => {
@@ -210,11 +333,14 @@ export default function App() {
 
   const handleLogout = useCallback(() => {
     void api.signOut();
+    cart.clearCart();
     setAuthToken(null);
     setCurrentUser(null);
     navigateHome();
     showToast('تم تسجيل الخروج بنجاح');
-  }, [navigateHome, showToast]);
+  }, [cart, navigateHome, showToast]);
+
+  const isAuthorizedAdmin = Boolean(authToken && currentUser && currentUser.role === 'admin');
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--color-canvas)] text-[var(--color-ink)]">
@@ -222,7 +348,7 @@ export default function App() {
         storeSettings={storeSettings}
         activeCategory={activeCategory}
         isHomeView={route.view === 'home'}
-        cartItemCount={cart.summary.itemCount}
+        cartItemCount={isAuthenticated ? cart.summary.itemCount : 0}
         currentUser={currentUser}
         resolvedDark={resolvedDark}
         onSelectCategory={handleSelectCategory}
@@ -245,9 +371,12 @@ export default function App() {
             searchQuery={searchQuery}
             sortBy={sortBy}
             isLoadingProducts={loadingProducts}
-            getProductQuantityInCart={(productId) => cart.getItemQuantity(productId)}
+            getProductQuantityInCart={(productId) =>
+              isAuthenticated ? cart.getItemQuantity(productId) : 0
+            }
             onCategoryChange={setActiveCategory}
-            onSearchChange={setSearchQuery}
+            onSearchChange={handleSearchChange}
+            onSearchSubmit={handleSearchSubmit}
             onSortChange={setSortBy}
             onOpenProduct={navigateProduct}
             onAddToCart={(product) => handleAddProduct(product)}
@@ -259,7 +388,9 @@ export default function App() {
           <ProductDetailsPage
             product={currentProduct}
             relatedProducts={relatedProducts}
-            getProductQuantityInCart={cart.getItemQuantity}
+            getProductQuantityInCart={(productId, variantId) =>
+              isAuthenticated ? cart.getItemQuantity(productId, variantId) : 0
+            }
             onAddToCart={(product, variant, quantity) =>
               handleAddProduct(product, variant, quantity)
             }
@@ -282,6 +413,7 @@ export default function App() {
             }}
             onGoHome={handleGoHome}
             onOpenAccount={() => navigateTo('#/account')}
+            onOpenLogin={() => navigateTo('#/login')}
           />
         ) : null}
 
@@ -304,7 +436,7 @@ export default function App() {
           />
         ) : null}
 
-        {route.view === 'admin-login' ? (
+        {route.view === 'admin-login' || (route.view === 'admin' && !isAuthorizedAdmin) ? (
           <AdminLoginPage
             storeSettings={storeSettings}
             onAuthenticated={handleAdminAuthenticated}
@@ -312,7 +444,7 @@ export default function App() {
           />
         ) : null}
 
-        {route.view === 'admin' ? (
+        {route.view === 'admin' && isAuthorizedAdmin ? (
           <AdminDashboardPage
             authToken={authToken}
             currentUser={currentUser}
@@ -324,6 +456,13 @@ export default function App() {
             onGoHome={handleGoHome}
           />
         ) : null}
+
+        {route.view === 'presentation' ? (
+          <PresentationPage
+            onGoHome={handleGoHome}
+            onNotify={showToast}
+          />
+        ) : null}
       </main>
 
       <Footer
@@ -332,17 +471,18 @@ export default function App() {
         onSelectCategory={handleSelectCategory}
         onGoHome={handleGoHome}
         onOpenCustomerLogin={() => navigateTo('#/login')}
-        onOpenAdminLogin={() => navigateTo('#/admin/login')}
       />
 
       <CartDrawer
         isOpen={cart.isOpen}
+        isAuthenticated={isAuthenticated}
         items={cart.items}
         summary={cart.summary}
         onClose={cart.closeCart}
+        onOpenLogin={() => navigateTo('#/login')}
         onUpdateQuantity={cart.updateQuantity}
         onRemoveItem={cart.removeItem}
-        onClearCart={cart.clearCart}
+        onClearCart={handleClearCart}
         onOpenProduct={navigateProduct}
         onProceedToCheckout={() => navigateTo('#/checkout')}
       />
@@ -371,11 +511,12 @@ export default function App() {
           }`}
         >
           <span className="truncate">{toastMessage}</span>
-          {route.view === 'home' || route.view === 'product' ? (
+          {toastShowCartAction && (route.view === 'home' || route.view === 'product') ? (
             <button
               type="button"
               onClick={() => {
                 setToastMessage(null);
+                setToastShowCartAction(false);
                 cart.openCart();
               }}
               className="text-xs font-semibold text-[#93C5FD] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"

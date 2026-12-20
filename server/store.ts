@@ -27,7 +27,7 @@ function createSeedProducts(): ProductRecord[] {
       descriptionAr:
         'صُمم هاتف Titan X Pro بهيكل خارجي من التيتانيوم المصقول يمنحه توازناً مثالياً بين المتانة وخفة الوزن. يضم نظام تصوير ثلاثي العدسات مع معالجة ضوئية متقدمة للتفاصيل الليلية، وشاشة LTPO OLED سريعة الاستجابة مع بطارية تدوم طوال اليوم.',
       price: 4299,
-      currency: 'SAR',
+      currency: 'LYD',
       imageUrl: '/src/assets/images/product_phone_pro_1797676767110.jpg',
       imageAltAr: 'هاتف Titan X Pro 5G بلون التيتانيوم الطبيعي مع ثلاث عدسات خلفية',
       highlightsAr: [
@@ -67,7 +67,7 @@ function createSeedProducts(): ProductRecord[] {
       descriptionAr:
         'تجمع سماعة Studio One ANC بين الصوت الاستوديوي المتوازن وعزل الضوضاء النشط متعدد الميكروفونات لتركيز كامل أثناء العمل أو السفر. مفاصلها المصنوعة من الألمنيوم المؤكسد تضمن ثباتاً عالياً مع قابلية للطي والتنقل بسهولة.',
       price: 1299,
-      currency: 'SAR',
+      currency: 'LYD',
       imageUrl: '/src/assets/images/product_headphones_studio_1797676765983.jpg',
       imageAltAr: 'سماعة رأس لاسلكية Studio One ANC باللون الأسود المطفي',
       highlightsAr: [
@@ -106,7 +106,7 @@ function createSeedProducts(): ProductRecord[] {
       descriptionAr:
         'ساعة ذكية عملية مصممة لمرافقتك طوال اليوم بواجهة أنيقة واضحة القراءة تحت أشعة الشمس المباشرة. مزودة بمستشعرات دقيقة لنبض القلب والنوم والتمارين الخارجية مع مقاومة عالية للمياه والاحتكاك.',
       price: 1649,
-      currency: 'SAR',
+      currency: 'LYD',
       imageUrl: '/src/assets/images/product_smartwatch_ultra_1797676765358.jpg',
       imageAltAr: 'ساعة ذكية Chronos Ultra بإطار تيتانيوم وسوار رمادي منسوج',
       highlightsAr: [
@@ -144,7 +144,7 @@ function createSeedProducts(): ProductRecord[] {
       descriptionAr:
         'سماعات أذن لاسلكية خفيفة الوزن تمنحك نقاءً صوتياً عالياً وملاءمة مريحة لساعات طويلة. تأتي بعلبة شحن معدنية مدمجة تدعم الشحن اللاسلكي Qi وتوفر حتى 30 ساعة من الاستخدام الكلي.',
       price: 749,
-      currency: 'SAR',
+      currency: 'LYD',
       imageUrl: '/src/assets/images/product_earbuds_anc_1797676766500.jpg',
       imageAltAr: 'سماعات أذن لاسلكية Pulse Buds Pro داخل علبة شحن فضية مفتوحة',
       highlightsAr: [
@@ -182,7 +182,7 @@ function createSeedProducts(): ProductRecord[] {
       descriptionAr:
         'نظّم مكتبك بأسلوب هادئ وأنيق مع منصة الشحن المغناطيسية المصنوعة من قطعة واحدة من الألمنيوم الثقيل لمنع الانزلاق. يأتي معها كابل USB-C مضفر بطول 1.5 متر مع رباط تنظيم مدمج.',
       price: 349,
-      currency: 'SAR',
+      currency: 'LYD',
       imageUrl: '/src/assets/images/product_charger_hub_1797676769905.jpg',
       imageAltAr: 'منصة شحن لاسلكية مغناطيسية من الألمنيوم الفضي مع كابل USB-C رمادي مضفر',
       highlightsAr: [
@@ -220,11 +220,11 @@ function createSeedProducts(): ProductRecord[] {
       descriptionAr:
         'حل متكامل للعمل والتنقل يجمع أبرز ثلاث قطع في متجر KENAN STORE بتصميم لوني موحد وسعر مخفّض مقارنة بالشراء المنفرد. خيار عملي لمن يرغب بتجربة تقنية متناسقة بالكامل.',
       price: 6799,
-      currency: 'SAR',
+      currency: 'LYD',
       imageUrl: '/src/assets/images/kenan_hero_collection_1797676765618.jpg',
       imageAltAr: 'مجموعة KENAN الأساسية المكونة من هاتف وسماعة رأس وساعة ذكية',
       highlightsAr: [
-        'وفر 448 ر.س مقارنة بسعر القطع منفردة',
+        'وفر 448 د.ل مقارنة بسعر القطع منفردة',
         'توافق كامل وتناغم لوني بين جميع الأجهزة',
         'شحن مجاني وتغليف حماية مخصص',
       ],
@@ -237,7 +237,7 @@ function createSeedProducts(): ProductRecord[] {
         { labelAr: 'السماعة المضمنة', valueAr: 'Studio One ANC' },
         { labelAr: 'الساعة المضمنة', valueAr: 'Chronos Ultra 45mm' },
         { labelAr: 'الضمان', valueAr: 'ضمان سنتين شامل' },
-        { labelAr: 'قيمة التوفير', valueAr: '448 ر.س' },
+        { labelAr: 'قيمة التوفير', valueAr: '448 د.ل' },
       ],
       inStock: true,
       isVisible: true,
@@ -256,14 +256,14 @@ function createDefaultSettings(): StoreSettingsRecord {
     logoUrl: '',
     taglineAr: 'أجهزة يومية بتصميم دقيق وأداء يعتمد عليه',
     contactEmail: 'support@kenanstore.com',
-    phone: '+966 50 000 0000',
-    addressAr: 'الرياض، المملكة العربية السعودية',
+    phone: '+218 91 000 0000',
+    addressAr: 'طرابلس، ليبيا',
     freeShippingThreshold: 500,
-    standardShippingFee: 25,
+    standardShippingFee: 20,
     socialLinks: {
       instagram: 'https://instagram.com',
       x: 'https://x.com',
-      whatsapp: 'https://wa.me/966500000000',
+      whatsapp: 'https://wa.me/218910000000',
       snapchat: '',
     },
     updatedAt: new Date().toISOString(),
@@ -290,6 +290,12 @@ export function readDb(): DatabaseState {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
       const parsed = JSON.parse(raw) as DatabaseState;
       if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.users)) {
+        if (!Array.isArray(parsed.orders)) {
+          parsed.orders = [];
+        }
+        if (!Array.isArray(parsed.carts)) {
+          parsed.carts = [];
+        }
         cachedState = parsed;
         return cachedState;
       }
@@ -304,6 +310,7 @@ export function readDb(): DatabaseState {
     users: [],
     products: createSeedProducts(),
     orders: [],
+    carts: [],
     settings: createDefaultSettings(),
   };
 

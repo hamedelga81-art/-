@@ -5,7 +5,9 @@ import {
   LogOut,
   Pencil,
   Plus,
+  RefreshCw,
   ShieldAlert,
+  ShoppingBag,
   Trash2,
   Upload,
   X,
@@ -14,6 +16,7 @@ import { api, ApiError } from '../services/api';
 import type {
   AdminStats,
   AuthUser,
+  CustomerCart,
   Order,
   OrderStatus,
   Product,
@@ -39,7 +42,7 @@ interface AdminDashboardPageProps {
   onGoHome: () => void;
 }
 
-type AdminTab = 'products' | 'orders' | 'settings';
+type AdminTab = 'products' | 'carts' | 'orders' | 'settings';
 
 interface ProductFormState {
   id: string | null;
@@ -98,7 +101,9 @@ export function AdminDashboardPage({
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [carts, setCarts] = useState<CustomerCart[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -124,37 +129,55 @@ export function AdminDashboardPage({
     setSettingsForm(storeSettings);
   }, [storeSettings]);
 
-  const loadDashboardData = useCallback(async () => {
+  const loadDashboardData = useCallback(async (silent = false) => {
     if (!authToken || !isAuthorizedAdmin) {
       setLoading(false);
       return;
     }
 
-    setLoading(true);
-    setError(null);
+    if (silent) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+      setError(null);
+    }
     try {
-      const [statsRes, productsRes, ordersRes] = await Promise.all([
+      const [statsRes, productsRes, ordersRes, cartsRes] = await Promise.all([
         api.getAdminStats(authToken),
         api.getAdminProducts(authToken),
         api.getAdminOrders(authToken),
+        api.getAdminCarts(authToken),
       ]);
       setStats(statsRes.stats);
       setProducts(productsRes.products);
       setOrders(ordersRes.orders);
+      setCarts(cartsRes.carts);
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'تعذر تحميل بيانات لوحة الإدارة.',
-      );
+      if (!silent) {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : 'تعذر تحميل بيانات لوحة الإدارة.',
+        );
+      }
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [authToken, isAuthorizedAdmin]);
 
   useEffect(() => {
     void loadDashboardData();
   }, [loadDashboardData]);
+
+  // Periodically refresh carts and orders so customer selections appear live for Admin.
+  useEffect(() => {
+    if (!authToken || !isAuthorizedAdmin) return;
+    const interval = window.setInterval(() => {
+      void loadDashboardData(true);
+    }, 8000);
+    return () => window.clearInterval(interval);
+  }, [authToken, isAuthorizedAdmin, loadDashboardData]);
 
   // Strict client guard (server also enforces requireAdmin on every /api/admin/* route).
   if (!isAuthorizedAdmin) {
@@ -390,7 +413,19 @@ export function AdminDashboardPage({
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={() => void loadDashboardData(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg border border-[var(--color-border-subtle)] text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)] disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            <RefreshCw
+              className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span>تحديث</span>
+          </button>
           <button
             type="button"
             onClick={onGoHome}
@@ -440,12 +475,12 @@ export function AdminDashboardPage({
         </div>
 
         <div className="bg-[var(--color-surface)] border border-[var(--color-border-subtle)] rounded-xl p-5 space-y-1">
-          <span className="text-xs text-[var(--color-ink-muted)]">عدد الطلبات</span>
+          <span className="text-xs text-[var(--color-ink-muted)]">الطلبات والسلات</span>
           <p className="text-2xl font-bold text-[var(--color-ink)] tabular-nums">
             {stats?.totalOrders ?? 0}
           </p>
           <span className="block text-[11px] text-[var(--color-ink-subtle)] tabular-nums">
-            قيد الانتظار: {stats?.pendingOrders ?? 0}
+            انتظار: {stats?.pendingOrders ?? 0} · سلات نشطة: {carts.length}
           </span>
         </div>
 
@@ -479,6 +514,7 @@ export function AdminDashboardPage({
         {(
           [
             { id: 'products', label: `المنتجات (${products.length})` },
+            { id: 'carts', label: `سلات العملاء (${carts.length})` },
             { id: 'orders', label: `الطلبات (${orders.length})` },
             { id: 'settings', label: 'إعدادات المتجر' },
           ] as Array<{ id: AdminTab; label: string }>
@@ -840,7 +876,117 @@ export function AdminDashboardPage({
         </div>
       ) : null}
 
-      {/* ---------------- TAB 2: ORDERS ---------------- */}
+      {/* ---------------- TAB 2: ACTIVE CUSTOMER CARTS ---------------- */}
+      {!loading && activeTab === 'carts' ? (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-[var(--color-ink)]">
+                سلات العملاء النشطة
+              </h2>
+              <p className="text-xs text-[var(--color-ink-muted)] mt-0.5">
+                تعرض المنتجات التي اختارها العملاء المسجلون في سلالهم لحظياً قبل إتمام الطلب.
+              </p>
+            </div>
+            <span className="text-xs text-[var(--color-ink-subtle)] tabular-nums">
+              {carts.length === 0
+                ? 'لا توجد سلات نشطة'
+                : `${carts.length} ${carts.length === 1 ? 'سلة نشطة' : 'سلات نشطة'}`}
+            </span>
+          </div>
+
+          {carts.length === 0 ? (
+            <div className="bg-[var(--color-surface)] border border-[var(--color-border-subtle)] rounded-xl py-16 px-6 text-center flex flex-col items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-[var(--color-surface-muted)] flex items-center justify-center text-[var(--color-ink-muted)]">
+                <ShoppingBag className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <p className="text-sm font-medium text-[var(--color-ink)]">
+                لا توجد سلات عملاء نشطة حالياً
+              </p>
+              <p className="text-xs text-[var(--color-ink-muted)] max-w-sm">
+                بمجرد أن يسجّل أي عميل الدخول ويضيف منتجاً إلى السلة، ستظهر اختياراته هنا مباشرة.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {carts.map((cartItem) => (
+                <article
+                  key={cartItem.customerId}
+                  className="bg-[var(--color-surface)] border border-[var(--color-border-subtle)] rounded-xl p-5 flex flex-col gap-4"
+                >
+                  <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--color-border-subtle)]">
+                    <div className="space-y-0.5 min-w-0">
+                      <h3 className="text-base font-semibold text-[var(--color-ink)] truncate">
+                        {cartItem.customerName}
+                      </h3>
+                      <p className="text-xs text-[var(--color-ink-muted)] truncate">
+                        <span dir="ltr">{cartItem.customerEmail}</span>
+                        {cartItem.customerPhone ? (
+                          <>
+                            <span className="mx-1.5 text-[var(--color-border-subtle)]" aria-hidden="true">·</span>
+                            <span dir="ltr">{cartItem.customerPhone}</span>
+                          </>
+                        ) : null}
+                      </p>
+                    </div>
+                    <span className="text-[11px] text-[var(--color-ink-subtle)] whitespace-nowrap shrink-0">
+                      {formatOrderDate(cartItem.updatedAt)}
+                    </span>
+                  </div>
+
+                  <ul className="divide-y divide-[var(--color-border-subtle)]">
+                    {cartItem.items.map((item) => (
+                      <li
+                        key={`${cartItem.customerId}-${item.productId}-${item.variantId}`}
+                        className="py-3 first:pt-0 last:pb-0 flex items-center gap-3"
+                      >
+                        <div className="w-12 h-12 rounded-lg bg-[var(--color-studio)] overflow-hidden shrink-0">
+                          <ProductImage
+                            src={item.imageUrl}
+                            alt={item.nameAr}
+                            fallbackLabel={item.nameAr}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-[var(--color-ink)] truncate">
+                            {item.nameAr}
+                          </p>
+                          <p className="text-xs text-[var(--color-ink-muted)] flex items-center gap-1.5">
+                            <span
+                              aria-hidden="true"
+                              className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                              style={{ backgroundColor: item.variantColorHex }}
+                            />
+                            <span className="truncate">{item.variantNameAr}</span>
+                            <span className="text-[var(--color-border-subtle)]" aria-hidden="true">·</span>
+                            <span className="tabular-nums">× {item.quantity}</span>
+                          </p>
+                        </div>
+                        <span className="text-sm font-semibold text-[var(--color-ink)] tabular-nums whitespace-nowrap shrink-0">
+                          {formatPrice(item.lineTotal)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="pt-3 border-t border-[var(--color-border-subtle)] flex items-center justify-between text-sm">
+                    <span className="text-[var(--color-ink-muted)] tabular-nums">
+                      إجمالي السلة ({cartItem.totalItems}{' '}
+                      {cartItem.totalItems === 1 ? 'قطعة' : 'قطع'})
+                    </span>
+                    <span className="text-base font-bold text-[var(--color-accent)] tabular-nums">
+                      {formatPrice(cartItem.subtotal)}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* ---------------- TAB 3: ORDERS ---------------- */}
       {!loading && activeTab === 'orders' ? (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

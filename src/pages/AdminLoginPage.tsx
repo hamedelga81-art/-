@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
 import { api, ApiError } from '../services/api';
 import type { AdminAuthStatus, AuthUser, StoreSettings } from '../types/store';
 
@@ -96,14 +97,19 @@ export function AdminLoginPage({
 
         <div className="bg-[var(--color-surface)] border border-[var(--color-border-subtle)] rounded-xl p-6 sm:p-8 space-y-6">
           <div className="space-y-2.5 text-center">
-            <div className="w-11 h-11 mx-auto rounded-lg bg-[#0F1115] dark:bg-[var(--color-accent)] text-white flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+            <div className="flex justify-center">
+              <BrandLogo
+                logoUrl={storeSettings.logoUrl}
+                storeName={storeSettings.storeName}
+                sizeClass="w-12 h-12 rounded-xl"
+              />
             </div>
             <p
               dir="ltr"
-              className="font-display text-xs font-bold tracking-[0.08em] text-[var(--color-ink-muted)]"
+              className="inline-flex items-center justify-center gap-1.5 font-display text-xs font-bold tracking-[0.08em] text-[var(--color-ink-muted)]"
             >
-              {storeSettings.storeName} · ADMIN
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--color-accent)]" aria-hidden="true" />
+              <span>{storeSettings.storeName} · ADMIN</span>
             </p>
             <h1 className="text-2xl font-bold text-[var(--color-ink)]">
               {isFirstRunSetup ? 'تهيئة حساب المدير الأول' : 'بوابة دخول الإدارة'}

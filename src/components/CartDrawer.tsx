@@ -6,9 +6,11 @@ import { ProductImage } from './ProductImage';
 
 interface CartDrawerProps {
   isOpen: boolean;
+  isAuthenticated: boolean;
   items: CartItem[];
   summary: CartSummary;
   onClose: () => void;
+  onOpenLogin: () => void;
   onUpdateQuantity: (itemKey: string, nextQuantity: number) => void;
   onRemoveItem: (itemKey: string) => void;
   onClearCart: () => void;
@@ -18,9 +20,11 @@ interface CartDrawerProps {
 
 export function CartDrawer({
   isOpen,
+  isAuthenticated,
   items,
   summary,
   onClose,
+  onOpenLogin,
   onUpdateQuantity,
   onRemoveItem,
   onClearCart,
@@ -63,9 +67,11 @@ export function CartDrawer({
         <div className="px-6 py-4 border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <h2 className="text-lg font-bold text-[var(--color-ink)]">سلة المشتريات</h2>
-            <span className="text-sm text-[var(--color-ink-muted)] tabular-nums">
-              ({summary.itemCount})
-            </span>
+            {isAuthenticated ? (
+              <span className="text-sm text-[var(--color-ink-muted)] tabular-nums">
+                ({summary.itemCount})
+              </span>
+            ) : null}
           </div>
 
           <button
@@ -78,7 +84,7 @@ export function CartDrawer({
           </button>
         </div>
 
-        {items.length > 0 ? (
+        {isAuthenticated && items.length > 0 ? (
           <div className="px-6 py-3 bg-[var(--color-surface-muted)] border-b border-[var(--color-border-subtle)] text-xs text-[var(--color-ink-muted)]">
             {summary.amountToFreeShipping === 0 ? (
               <p className="text-[var(--color-accent)] font-medium">
@@ -97,7 +103,31 @@ export function CartDrawer({
         ) : null}
 
         <div className="flex-1 overflow-y-auto px-6 py-5">
-          {items.length === 0 ? (
+          {!isAuthenticated ? (
+            <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center gap-4">
+              <div className="w-14 h-14 rounded-full bg-[var(--color-surface-muted)] flex items-center justify-center text-[var(--color-ink-muted)]">
+                <ShoppingBag className="w-6 h-6 stroke-[1.6]" aria-hidden="true" />
+              </div>
+              <div className="space-y-1.5 max-w-xs">
+                <p className="text-base font-semibold text-[var(--color-ink)]">
+                  سجّل دخولك أولاً
+                </p>
+                <p className="text-sm text-[var(--color-ink-muted)] leading-relaxed">
+                  لإضافة المنتجات إلى السلة وإتمام طلبك، يرجى تسجيل الدخول إلى حسابك.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenLogin();
+                }}
+                className="px-6 py-2.5 min-h-[42px] rounded-lg bg-[#1D4ED8] text-white text-sm font-semibold hover:bg-[#1E40AF] transition-colors cursor-pointer"
+              >
+                تسجيل الدخول
+              </button>
+            </div>
+          ) : items.length === 0 ? (
             <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center gap-4">
               <div className="w-14 h-14 rounded-full bg-[var(--color-surface-muted)] flex items-center justify-center text-[var(--color-ink-muted)]">
                 <ShoppingBag className="w-6 h-6 stroke-[1.6]" aria-hidden="true" />
@@ -216,7 +246,7 @@ export function CartDrawer({
           )}
         </div>
 
-        {items.length > 0 ? (
+        {isAuthenticated && items.length > 0 ? (
           <div className="px-6 py-5 border-t border-[var(--color-border-subtle)] bg-[var(--color-canvas)] space-y-4">
             <div className="space-y-2 text-sm">
               <div className="flex items-center justify-between text-[var(--color-ink-muted)]">

@@ -13,6 +13,7 @@ interface CheckoutPageProps {
   onOrderCreated: (order: Order) => void;
   onGoHome: () => void;
   onOpenAccount: () => void;
+  onOpenLogin: () => void;
 }
 
 export function CheckoutPage({
@@ -23,6 +24,7 @@ export function CheckoutPage({
   onOrderCreated,
   onGoHome,
   onOpenAccount,
+  onOpenLogin,
 }: CheckoutPageProps) {
   const [customerName, setCustomerName] = useState(currentUser?.fullName ?? '');
   const [customerPhone, setCustomerPhone] = useState(currentUser?.phone ?? '');
@@ -135,6 +137,33 @@ export function CheckoutPage({
               </button>
             ) : null}
           </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (!currentUser || !authToken) {
+    return (
+      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center space-y-5">
+        <h1 className="text-2xl font-bold text-[var(--color-ink)]">يرجى تسجيل الدخول أولاً</h1>
+        <p className="text-sm text-[var(--color-ink-muted)] max-w-md mx-auto">
+          لإتمام طلبك وحفظه في حسابك، يرجى تسجيل الدخول أو إنشاء حساب عميل جديد.
+        </p>
+        <div className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={onOpenLogin}
+            className="px-6 py-2.5 rounded-lg bg-[#1D4ED8] text-white text-sm font-semibold hover:bg-[#1E40AF] cursor-pointer"
+          >
+            تسجيل الدخول
+          </button>
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="px-5 py-2.5 rounded-lg border border-[var(--color-border-subtle)] text-sm font-medium text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)] cursor-pointer"
+          >
+            العودة للمتجر
+          </button>
         </div>
       </section>
     );

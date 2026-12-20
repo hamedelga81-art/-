@@ -9,8 +9,8 @@ interface ProductDetailsPageProps {
   product: Product | undefined;
   relatedProducts: Product[];
   getProductQuantityInCart: (productId: string, variantId?: string) => number;
-  onAddToCart: (product: Product, variant: ProductVariant, quantity: number) => void;
   onOpenCart: () => void;
+  onAddToCart: (product: Product, variant: ProductVariant, quantity: number) => boolean;
   onOpenProduct: (slug: string) => void;
   onGoHome: () => void;
   onSelectCategory: (category: CategorySlug) => void;
@@ -65,7 +65,8 @@ export function ProductDetailsPage({
 
   const handleAdd = () => {
     if (!selectedVariant) return;
-    onAddToCart(product, selectedVariant, quantity);
+    const added = onAddToCart(product, selectedVariant, quantity);
+    if (!added) return;
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1600);
   };
@@ -314,8 +315,9 @@ export function ProductDetailsPage({
                   onOpenProduct={onOpenProduct}
                   onAddToCart={(item) => {
                     if (item.variants[0]) {
-                      onAddToCart(item, item.variants[0], 1);
+                      return onAddToCart(item, item.variants[0], 1);
                     }
+                    return false;
                   }}
                 />
               ))}

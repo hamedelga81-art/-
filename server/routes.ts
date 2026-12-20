@@ -14,6 +14,8 @@ import {
 } from './security.ts';
 import { CATEGORY_LABELS, readDb, writeDb } from './store.ts';
 import type {
+  CustomerCartItemRecord,
+  CustomerCartRecord,
   OrderItemRecord,
   OrderRecord,
   OrderStatus,
@@ -359,6 +361,102 @@ export function createApiRouter(): Router {
     res.json({ user: toPublicUser(user) });
   });
 
+  // ---------------- Active Customer Cart Sync ----------------
+
+  router.put('/cart', requireAuth, (req: AuthedRequest, res: Response) => {
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items : null;
+    if (!rawItems || rawItems.length > 30) {
+      res.status(400).json({ error: 'بيانات السلة غير صالحة.' });
+      return;
+    }
+
+    const db = readDb();
+    if (!Array.isArray(db.carts)) {
+      db.carts = [];
+    }
+
+    const user = db.users.find((u) => u.id === req.auth!.sub);
+    if (!user) {
+      res.status(401).json({ error: 'الحساب غير موجود.' });
+      return;
+    }
+
+    const verifiedItems: CustomerCartItemRecord[] = [];
+    for (const raw of rawItems) {
+      const productId = typeof raw?.productId === 'string' ? raw.productId : '';
+      const variantId = typeof raw?.variantId === 'string' ? raw.variantId : '';
+      const qty = Number(raw?.quantity);
+
+      if (!Number.isInteger(qty) || qty < 1 || qty > 50) continue;
+
+      const product = db.products.find((p) => p.id === productId && p.isVisible);
+      if (!product) continue;
+
+      const variant = product.variants.find((v) => v.id === variantId) ?? product.variants[0];
+      if (!variant) continue;
+
+      const unitPrice = product.price + (variant.priceDelta ?? 0);
+      verifiedItems.push({
+        productId: product.id,
+        productSlug: product.slug,
+        nameAr: product.nameAr,
+        variantId: variant.id,
+        variantNameAr: variant.nameAr,
+        variantColorHex: variant.colorHex,
+        unitPrice,
+        quantity: qty,
+        lineTotal: unitPrice * qty,
+        imageUrl: product.imageUrl,
+      });
+    }
+
+    const existingIdx = db.carts.findIndex((c) => c.customerId === user.id);
+
+    if (verifiedItems.length === 0) {
+      if (existingIdx !== -1) {
+        db.carts.splice(existingIdx, 1);
+        writeDb(db);
+      }
+      res.json({ cart: null });
+      return;
+    }
+
+    const totalItems = verifiedItems.reduce((sum, item) => sum + item.quantity, 0);
+    const subtotal = verifiedItems.reduce((sum, item) => sum + item.lineTotal, 0);
+    const cartRecord: CustomerCartRecord = {
+      customerId: user.id,
+      customerName: user.fullName,
+      customerEmail: user.email,
+      customerPhone: user.phone,
+      items: verifiedItems,
+      totalItems,
+      subtotal,
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (existingIdx !== -1) {
+      db.carts[existingIdx] = cartRecord;
+    } else {
+      db.carts.unshift(cartRecord);
+    }
+
+    writeDb(db);
+    res.json({ cart: cartRecord });
+  });
+
+  router.delete('/cart', requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = readDb();
+    if (!Array.isArray(db.carts)) {
+      db.carts = [];
+    }
+    const existingIdx = db.carts.findIndex((c) => c.customerId === req.auth!.sub);
+    if (existingIdx !== -1) {
+      db.carts.splice(existingIdx, 1);
+      writeDb(db);
+    }
+    res.json({ cleared: true });
+  });
+
   // ---------------- Orders (Customer + Guest Checkout) ----------------
 
   router.post('/orders', (req: AuthedRequest, res: Response) => {
@@ -471,6 +569,9 @@ export function createApiRouter(): Router {
     };
 
     db.orders.unshift(order);
+    if (Array.isArray(db.carts)) {
+      db.carts = db.carts.filter((c) => c.customerId !== customerId);
+    }
     writeDb(db);
 
     res.status(201).json({ order });
@@ -510,6 +611,7 @@ export function createApiRouter(): Router {
         deliveredOrders,
         cancelledOrders,
         totalSales,
+        activeCarts: Array.isArray(db.carts) ? db.carts.length : 0,
       },
     });
   });
@@ -571,7 +673,7 @@ export function createApiRouter(): Router {
       shortDescriptionAr: shortDescriptionAr || nameAr,
       descriptionAr: descriptionAr || shortDescriptionAr || nameAr,
       price: Math.round(price),
-      currency: 'SAR',
+      currency: 'LYD',
       imageUrl: imageUrl || '/src/assets/images/product_charger_hub_1797676769905.jpg',
       imageAltAr: nameAr,
       highlightsAr: Array.isArray(req.body?.highlightsAr)
@@ -726,6 +828,14 @@ export function createApiRouter(): Router {
   router.get('/admin/orders', requireAdmin, (_req: AuthedRequest, res: Response) => {
     const db = readDb();
     res.json({ orders: db.orders });
+  });
+
+  router.get('/admin/carts', requireAdmin, (_req: AuthedRequest, res: Response) => {
+    const db = readDb();
+    const carts = Array.isArray(db.carts)
+      ? [...db.carts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      : [];
+    res.json({ carts });
   });
 
   router.patch('/admin/orders/:id/status', requireAdmin, (req: AuthedRequest, res: Response) => {

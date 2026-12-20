@@ -3,6 +3,7 @@ import type {
   AdminAuthStatus,
   AdminStats,
   AuthUser,
+  CustomerCart,
   Order,
   OrderStatus,
   Product,
@@ -132,6 +133,31 @@ export const api = {
           token,
         ),
 
+  // Active Customer Cart Sync
+  syncCart: (
+    token: string,
+    items: Array<{ productId: string; variantId: string; quantity: number }>,
+  ) =>
+    isSupabaseConfigured
+      ? Promise.resolve<{ cart: CustomerCart | null }>({ cart: null })
+      : requestJson<{ cart: CustomerCart | null }>(
+          '/api/cart',
+          {
+            method: 'PUT',
+            body: JSON.stringify({ items }),
+          },
+          token,
+        ),
+
+  clearServerCart: (token: string) =>
+    isSupabaseConfigured
+      ? Promise.resolve<{ cleared: boolean }>({ cleared: true })
+      : requestJson<{ cleared: boolean }>(
+          '/api/cart',
+          { method: 'DELETE' },
+          token,
+        ),
+
   // Orders
   createOrder: (
     payload: {
@@ -253,6 +279,11 @@ export const api = {
     isSupabaseConfigured
       ? supabaseApi.getAdminOrders()
       : requestJson<{ orders: Order[] }>('/api/admin/orders', {}, token),
+
+  getAdminCarts: (token: string) =>
+    isSupabaseConfigured
+      ? Promise.resolve<{ carts: CustomerCart[] }>({ carts: [] })
+      : requestJson<{ carts: CustomerCart[] }>('/api/admin/carts', {}, token),
 
   updateOrderStatus: (token: string, orderId: string, status: OrderStatus) =>
     isSupabaseConfigured

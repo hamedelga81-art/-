@@ -54,7 +54,7 @@ export interface ProductRecord {
   shortDescriptionAr: string;
   descriptionAr: string;
   price: number;
-  currency: 'SAR';
+  currency: 'LYD';
   imageUrl: string;
   imageAltAr: string;
   highlightsAr: string[];
@@ -119,11 +119,36 @@ export interface StoreSettingsRecord {
   updatedAt: string;
 }
 
+export interface CustomerCartItemRecord {
+  productId: string;
+  productSlug: string;
+  nameAr: string;
+  variantId: string;
+  variantNameAr: string;
+  variantColorHex: string;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+  imageUrl: string;
+}
+
+export interface CustomerCartRecord {
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  items: CustomerCartItemRecord[];
+  totalItems: number;
+  subtotal: number;
+  updatedAt: string;
+}
+
 export interface DatabaseState {
   version: number;
   nextOrderSeq: number;
   users: StoredUser[];
   products: ProductRecord[];
   orders: OrderRecord[];
+  carts: CustomerCartRecord[];
   settings: StoreSettingsRecord;
 }

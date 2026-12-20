@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Lock } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
 import { api, ApiError } from '../services/api';
 import type { AuthUser, StoreSettings } from '../types/store';
 
@@ -58,7 +59,14 @@ export function CustomerLoginPage({
         </button>
 
         <div className="bg-[var(--color-surface)] border border-[var(--color-border-subtle)] rounded-xl p-6 sm:p-8 space-y-6">
-          <div className="space-y-2 text-center">
+          <div className="space-y-2.5 text-center">
+            <div className="flex justify-center">
+              <BrandLogo
+                logoUrl={storeSettings.logoUrl}
+                storeName={storeSettings.storeName}
+                sizeClass="w-12 h-12 rounded-xl"
+              />
+            </div>
             <p
               dir="ltr"
               className="font-display text-sm font-bold tracking-[0.06em] text-[var(--color-accent)]"

@@ -1,15 +1,15 @@
 import type { CartItem, CartSummary, OrderStatus } from '../types/store';
 
 export const FREE_SHIPPING_THRESHOLD = 500;
-export const STANDARD_SHIPPING_FEE = 25;
+export const STANDARD_SHIPPING_FEE = 20;
 
-export function formatPrice(amount: number, currency: 'SAR' = 'SAR'): string {
+export function formatPrice(amount: number, currency: 'LYD' | 'SAR' = 'LYD'): string {
   const formattedNumber = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(amount);
 
-  return currency === 'SAR' ? `${formattedNumber} ر.س` : `${formattedNumber}`;
+  return `${formattedNumber} د.ل`;
 }
 
 export function formatOrderDate(iso: string): string {
